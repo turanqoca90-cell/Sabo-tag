@@ -1,11 +1,15 @@
 // Minimal static server for Sabotag. No dependencies.
 const http = require('http'), fs = require('fs'), path = require('path');
-const PORT = process.env.PORT || 3000, DIR = path.join(__dirname, 'public');
+const PORT = process.env.PORT || 3000;
+// Serve ./public if it has index.html; otherwise fall back to a root-level index.html (only that one file).
+const PUB = path.join(__dirname, 'public'), HAS_PUB = fs.existsSync(path.join(PUB, 'index.html'));
+const DIR = HAS_PUB ? PUB : __dirname;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
 http.createServer((req, res) => {
   if (req.url === '/health') { res.writeHead(200); return res.end('ok'); }
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') p = '/index.html';
+  if (!HAS_PUB && p !== '/index.html') { res.writeHead(404); return res.end('Not found'); }
   const file = path.normalize(path.join(DIR, p));
   if (!file.startsWith(DIR)) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(file, (err, data) => {
